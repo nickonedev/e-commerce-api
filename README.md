@@ -1,36 +1,85 @@
 # E-commerce API
 
-A backend API for an e-commerce application, with a basic web client. The project includes user authentication, product management, shopping cart workflows, checkout, Stripe integration, and administrative operations.
+> An online-store backend with authentication, role-based administration, shopping carts and Stripe payments, plus a lightweight web client.
+
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Sequelize](https://img.shields.io/badge/Sequelize-52B0E7?style=for-the-badge&logo=sequelize&logoColor=white)
+![Stripe](https://img.shields.io/badge/Stripe-635BFF?style=for-the-badge&logo=stripe&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+
+## Overview
+
+This project covers the full purchase flow of an online store: customers register, browse and search the catalog, fill a cart and pay with Stripe; administrators manage products, prices and stock. Payment results arrive through a signed Stripe webhook, which updates the cart's payment status, so the order state never depends on the browser.
+
+## Payment flow
+
+```mermaid
+sequenceDiagram
+    participant U as Customer
+    participant A as API
+    participant S as Stripe
+    U->>A: POST /api/create-payment-intent/:userId
+    A->>S: Create PaymentIntent (userId in metadata)
+    S-->>A: client_secret
+    A-->>U: client_secret
+    U->>S: Confirm card payment (Stripe.js)
+    S->>A: POST /webhook/webhook (signed event)
+    A->>A: Verify signature and mark the cart completed or cancelled
+```
 
 ## Features
 
-### Customer workflows
+**Customers**
+- Registration and login with bcrypt-hashed passwords and JWT
+- Product listing and search
+- Cart: add items with quantities, view, remove items, clear
+- Checkout with Stripe PaymentIntents
 
-- Register and log in
-- JWT-based authentication
-- Password hashing
-- Browse products and product details
-- Add and remove cart items
-- Update product quantities
-- Checkout with Stripe payment integration
+**Administrators**
+- Role-based access (`admin` role in the JWT)
+- Create products and update prices and inventory
+- Admin dashboard page
 
-### Administration
-
-- Create, update, and delete products
-- Manage prices and inventory
-- View orders
+**Engineering**
+- Layered structure: routes → controllers → services → Sequelize models
+- Request validation with express-validator and a central error handler
+- Versioned database migrations and seeders with sequelize-cli
+- Stripe webhook signature verification using the raw request body
 
 ## Tech stack
 
-- **Runtime:** Node.js
-- **Backend:** Express 4
-- **Database:** MySQL
-- **ORM:** Sequelize
-- **Authentication:** JSON Web Tokens
-- **Password hashing:** bcrypt
-- **Payments:** Stripe
-- **Configuration:** dotenv
-- **Client:** HTML and CSS
+| Layer | Technology |
+| --- | --- |
+| Runtime | Node.js |
+| Framework | Express 4 |
+| Database | MySQL |
+| ORM | Sequelize (migrations and seeders) |
+| Auth | JSON Web Tokens, bcrypt |
+| Payments | Stripe |
+| Client | HTML, CSS, vanilla JavaScript |
+
+## API endpoints
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/api/register` | Public | Create an account |
+| POST | `/api/login` | Public | Get a JWT |
+| GET | `/api/user` | Token | Current user from the token |
+| GET | `/api/products` | Public | List products |
+| GET | `/api/products/search` | User | Search products |
+| POST | `/api/products` | Admin | Create a product |
+| PATCH | `/api/products/:id/price` | Admin | Update a price |
+| PATCH | `/api/products/:id/inventory` | Admin | Update stock |
+| GET | `/api/cart/:userId` | User | Get the cart |
+| POST | `/api/cart/:userId` | User | Add an item |
+| DELETE | `/api/cart/:userId/:productId` | User | Remove an item |
+| GET | `/api/cart/:userId/clear` | User | Empty the cart |
+| POST | `/api/create-payment-intent/:userId` | User | Start a Stripe payment |
+| POST | `/webhook/webhook` | Stripe | Receive payment events |
+
+The web client is served at `/`, `/login`, `/register` and `/admin`.
 
 ## Getting started
 
@@ -38,60 +87,52 @@ A backend API for an e-commerce application, with a basic web client. The projec
 
 - Node.js and npm
 - MySQL
-- Stripe account and API credentials for payment functionality
+- A Stripe account in test mode
 
 ### Installation
 
 ```bash
-git clone https://github.com/nick-0037/e-commerce-api.git
+git clone https://github.com/nickonedev/e-commerce-api.git
 cd e-commerce-api
 npm install
 ```
 
 ### Environment variables
 
-Create a `.env` file in the project root and provide the database and service credentials used by the application:
+Create a `.env` file in the project root:
 
 ```env
+DB_HOST=localhost
+DB_PORT=3306
 DB_USER=your_database_user
 DB_PASS=your_database_password
-DB_PORT=3306
 DB_NAME=your_database_name
-DB_HOST=localhost
 
 JWT_SECRET=your_jwt_secret
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
+STRIPE_SECRET=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
 ```
 
-Keep secrets out of version control. Use test-mode Stripe credentials for local development.
+### Database setup
 
-### Run locally
+```bash
+npx sequelize-cli db:migrate --config config/config.js
+npx sequelize-cli db:seed:all --config config/config.js
+```
+
+### Run
 
 ```bash
 npm run dev
 ```
 
-The development script starts `index.js` using Node's watch mode.
+The app runs on `http://localhost:3000`. To receive webhooks locally, forward them with the Stripe CLI:
 
-## Main application areas
+```bash
+stripe listen --forward-to localhost:3000/webhook/webhook
+```
 
-| Area | Capabilities |
-| --- | --- |
-| Authentication | Registration, login, JWT authentication, password hashing |
-| Products | Product browsing and administration |
-| Cart | Add, remove, and update cart quantities |
-| Checkout | Stripe payment integration |
-| Orders | Administrative order viewing |
+## Author
 
-## What this project demonstrates
-
-- Building an Express backend around e-commerce workflows
-- Integrating a MySQL database through Sequelize
-- Implementing authentication and password hashing
-- Connecting an application to a payment provider
-- Separating customer and administrative capabilities
-
-## Project reference
-
-This project was inspired by the [roadmap.sh E-commerce API challenge](https://roadmap.sh/projects/ecommerce-api).
+**Nick Sanchez**, Backend Developer
+[GitHub](https://github.com/nickonedev) · [LinkedIn](https://www.linkedin.com/in/nick-sanchez-277990314/)
