@@ -31,7 +31,7 @@ class cartController {
     }
   }
 
-  async removeFromCart(req, res) {
+  async removeFromCart(req, res, next) {
     try {
       const { userId, productId } = req.params;
       await cartService.removeFromCart(userId, productId);
@@ -44,7 +44,7 @@ class cartController {
     }
   }
 
-  async clearCart(req, res) {
+  async clearCart(req, res, next) {
     try {
       const { userId } = req.params;
       await cartService.clearCart(userId);
@@ -57,7 +57,7 @@ class cartController {
     }
   }
 
-  async updateCartPaymentStatus(req, res) {
+  async updateCartPaymentStatus(req, res, next) {
     try {
       const { userId } = req.params;
       const { status } = req.body;

@@ -17,7 +17,7 @@ class paymentService {
       );
       
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: totalAmount * 100,
+        amount: Math.round(totalAmount * 100),
         currency: "usd",
         metadata: {
           userId: userId.toString(),

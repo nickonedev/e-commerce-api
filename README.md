@@ -43,6 +43,7 @@ sequenceDiagram
 - Admin dashboard page
 
 **Engineering**
+- Ownership checks: users can only read or change their own cart and payments
 - Layered structure: routes → controllers → services → Sequelize models
 - Request validation with express-validator and a central error handler
 - Versioned database migrations and seeders with sequelize-cli
@@ -72,12 +73,14 @@ sequenceDiagram
 | POST | `/api/products` | Admin | Create a product |
 | PATCH | `/api/products/:id/price` | Admin | Update a price |
 | PATCH | `/api/products/:id/inventory` | Admin | Update stock |
-| GET | `/api/cart/:userId` | User | Get the cart |
-| POST | `/api/cart/:userId` | User | Add an item |
-| DELETE | `/api/cart/:userId/:productId` | User | Remove an item |
-| GET | `/api/cart/:userId/clear` | User | Empty the cart |
-| POST | `/api/create-payment-intent/:userId` | User | Start a Stripe payment |
+| GET | `/api/cart/:userId` | Owner | Get the cart |
+| POST | `/api/cart/:userId` | Owner | Add an item |
+| DELETE | `/api/cart/:userId/:productId` | Owner | Remove an item |
+| GET | `/api/cart/:userId/clear` | Owner | Empty the cart |
+| POST | `/api/create-payment-intent/:userId` | Owner | Start a Stripe payment |
 | POST | `/webhook/webhook` | Stripe | Receive payment events |
+
+**Owner** routes require a token whose user matches `:userId`; any other user gets `403`.
 
 The web client is served at `/`, `/login`, `/register` and `/admin`.
 
